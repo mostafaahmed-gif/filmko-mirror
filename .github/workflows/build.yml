@@ -61,10 +61,11 @@ jobs:
       - name: publish the apk to a release (artifacts egress is over the account limit)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release view build-latest >/dev/null 2>&1 || gh release create build-latest -t "builds" -n "latest builds" --prerelease
-          gh release upload build-latest src/app/build/outputs/apk/release/*.apk --clobber
-          gh release view build-latest --json assets -q '.assets[] | "\(.name) \(.size)"'
+          gh release view build-latest --repo "$GH_REPO" >/dev/null 2>&1 || gh release create build-latest --repo "$GH_REPO" -t "builds" -n "latest builds" --prerelease
+          gh release upload build-latest --repo "$GH_REPO" src/app/build/outputs/apk/release/*.apk --clobber
+          gh release view build-latest --repo "$GH_REPO" --json assets -q '.assets[] | "\(.name) \(.size)"'
       - name: unit tests (seal key must open the pipeline check blob)
         working-directory: src
         env:
