@@ -1,0 +1,52 @@
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "source ref"
+        required: true
+        default: "prep-panel-2.8.15"
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: fetch source
+        env:
+          PAT: ${{ secrets.SOURCE_PAT }}
+          REF: ${{ inputs.ref }}
+        run: |
+          mkdir -p src
+          code=$(curl -sL -o /tmp/src.tgz -w '%{http_code}' -H "Authorization: Bearer $PAT" "https://api.github.com/repos/adelelhanafe51-design/filmko-source/tarball/$REF")
+          echo "tarball http $code"
+          [ "$code" = "200" ] || exit 1
+          tar -xzf /tmp/src.tgz -C src --strip-components=1
+          grep -nE 'versionCode|versionName' src/app/build.gradle.kts | head -3
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: keystore
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/rel.jks"
+          ls -l "$RUNNER_TEMP/rel.jks"
+      - name: build
+        working-directory: src
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/rel.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle :app:assembleRelease -Pkotlin.compiler.execution.strategy=in-process --no-daemon
+      - name: apk
+        run: ls -l src/app/build/outputs/apk/release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: src/app/build/outputs/apk/release/*.apk
+          retention-days: 2
