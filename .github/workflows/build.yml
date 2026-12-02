@@ -35,9 +35,14 @@ jobs:
         run: |
           printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/rel.jks"
           ls -l "$RUNNER_TEMP/rel.jks"
+      - name: seal key
+        env:
+          SEAL: ${{ secrets.SEAL_KEY }}
+        run: printf '%s' "$SEAL" > "$RUNNER_TEMP/seal.key"; wc -c "$RUNNER_TEMP/seal.key"
       - name: build
         working-directory: src
         env:
+          SEAL_KEY_FILE: ${{ runner.temp }}/seal.key
           KEYSTORE_PATH: ${{ runner.temp }}/rel.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
