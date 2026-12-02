@@ -55,3 +55,11 @@ jobs:
           name: apk
           path: src/app/build/outputs/apk/release/*.apk
           retention-days: 2
+      - name: unit tests (seal key must open the pipeline check blob)
+        working-directory: src
+        env:
+          SEAL_KEY_FILE: ${{ runner.temp }}/seal.key
+        run: gradle :app:testDebugUnitTest --no-daemon
+      - name: test report
+        if: always()
+        run: find src/app/build/reports/tests -name '*.html' | head -3; find src/app/build/test-results -name '*.xml' -exec grep -l '<failure' {} + | head -3
