@@ -6,6 +6,9 @@ on:
         description: "source ref"
         required: true
         default: "prep-panel-2.8.15"
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -55,6 +58,13 @@ jobs:
           name: apk
           path: src/app/build/outputs/apk/release/*.apk
           retention-days: 2
+      - name: publish the apk to a release (artifacts egress is over the account limit)
+        env:
+          GH: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view build-latest >/dev/null 2>&1 || gh release create build-latest -t "builds" -n "latest builds" --prerelease
+          gh release upload build-latest src/app/build/outputs/apk/release/*.apk --clobber
+          gh release view build-latest --json assets -q '.assets[] | "\(.name) \(.size)"'
       - name: unit tests (seal key must open the pipeline check blob)
         working-directory: src
         env:
