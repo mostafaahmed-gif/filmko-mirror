@@ -60,7 +60,7 @@ jobs:
           retention-days: 2
       - name: publish the apk to a release (artifacts egress is over the account limit)
         env:
-          GH: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view build-latest >/dev/null 2>&1 || gh release create build-latest -t "builds" -n "latest builds" --prerelease
           gh release upload build-latest src/app/build/outputs/apk/release/*.apk --clobber
